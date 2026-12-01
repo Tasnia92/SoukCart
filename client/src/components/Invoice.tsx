@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { cn, money, statusLabel } from '@/lib/utils'
+import { invoiceAmounts } from '@/lib/invoice'
 
 type InvoiceItem = {
   name?: string
@@ -45,9 +46,7 @@ function supplierName(s?: { businessName?: string; name?: string }) {
 export function InvoiceSheet({ order, className }: { order: InvoiceOrder; className?: string }) {
   // Lines a supplier cancelled are not billed.
   const items = (order.items || []).filter((it) => !it.cancelledAt)
-  const subtotal = order.subtotal || 0
-  const deliveryFee = order.deliveryFee ?? 120
-  const total = subtotal + deliveryFee
+  const { subtotal, deliveryFee, total, paid, due, dueLabel } = invoiceAmounts(order)
   const placedOn = fmtDate(order.createdAt)
   const completedOn = order.deliveredAt ? fmtDate(order.deliveredAt) : fmtDate(order.confirmedAt)
   const billTo = order.retailer?.businessName || order.retailer?.name || 'Retailer'
@@ -170,6 +169,14 @@ export function InvoiceSheet({ order, className }: { order: InvoiceOrder; classN
           <div className="mt-1 flex items-center justify-between gap-6 border-t-2 border-primary pt-2.5">
             <span className="text-base font-bold">Total</span>
             <span className="text-lg font-bold tabular-nums text-primary">{money(total)}</span>
+          </div>
+          <div className="flex justify-between gap-6 pt-1">
+            <span className="text-muted">Paid</span>
+            <span className="tabular-nums">{money(paid)}</span>
+          </div>
+          <div className="flex justify-between gap-6 font-semibold">
+            <span>{dueLabel}</span>
+            <span className="tabular-nums">{money(due)}</span>
           </div>
         </div>
       </div>

@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Check, ChevronDown, Download, Home, Printer, Truck, type LucideIcon } from 'lucide-react'
+import { Check, ChevronDown, Home, Printer, Truck, type LucideIcon } from 'lucide-react'
 import { Button, Card, EmptyState, Input, Label, Badge } from '@/components/ui'
 import { useAuth } from '@/context/auth'
 import { api } from '@/services/api'
 import { NotificationsInbox } from '@/components/NotificationsInbox'
 import { PrintInvoiceModal, type InvoiceOrder } from '@/components/Invoice'
-import { cn, downloadCsv, money, statusLabel } from '@/lib/utils'
+import { cn, money, statusLabel } from '@/lib/utils'
 import { usePoll } from '@/lib/poll'
 
 const TRACKING_STATUSES = ['placed', 'supplier_approved', 'supplier_confirmed', 'delivery_initiated', 'shipped', 'out_for_delivery', 'delivered'] as const
@@ -54,14 +54,6 @@ function OrderTimeline({ status, createdAt, confirmedAt, deliveryInitiatedAt, sh
       ))}
     </div>
   )
-}
-
-function invoiceCsv(o: any) {
-  const rows: Array<Array<string | number>> = [['Item', 'Quantity', 'Unit price', 'Line total']]
-  for (const it of (o.items || []).filter((i: any) => !i.cancelledAt)) rows.push([it.name, it.quantity, it.price, it.lineTotal])
-  rows.push(['Subtotal', '', '', o.subtotal])
-  rows.push(['Delivery fee', '', '', o.deliveryFee ?? 120])
-  return rows
 }
 
 export function RetailerTracking() {
@@ -120,14 +112,15 @@ export function RetailerTracking() {
                         Order placed on <span className="font-medium text-foreground">{fmtDateTime(o.createdAt)}</span>
                       </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="secondary" onClick={() => downloadCsv(`invoice-${o.orderNumber}.csv`, invoiceCsv(o))}>
-                        Download CSV <Download size={14} />
-                      </Button>
-                      <Button onClick={() => setInvoiceTarget(o)}>
-                        Print Invoice <Printer size={14} />
-                      </Button>
-                    </div>
+                    {o.status === 'out_for_delivery' ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button onClick={() => setInvoiceTarget(o)}>
+                          Print Invoice <Printer size={14} />
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted">Invoice available once the order is out for delivery.</p>
+                    )}
                   </div>
                   <div className="mt-8 mb-2">
                     <OrderTimeline {...o} />
