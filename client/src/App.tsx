@@ -57,7 +57,6 @@ const SupplierOrders = lazy(() => loadSupplierPages().then((m) => ({ default: m.
 const SupplierProductNew = lazy(() => loadSupplierPages().then((m) => ({ default: m.SupplierProductNew })))
 const SupplierProductEdit = lazy(() => loadSupplierPages().then((m) => ({ default: m.SupplierProductEdit })))
 const SupplierProducts = lazy(() => loadSupplierPages().then((m) => ({ default: m.SupplierProducts })))
-const SupplierRetailers = lazy(() => loadSupplierPages().then((m) => ({ default: m.SupplierRetailers })))
 const SupplierSettings = lazy(() => loadSupplierPages().then((m) => ({ default: m.SupplierSettings })))
 const SupplierVerification = lazy(() => loadSupplierPages().then((m) => ({ default: m.SupplierVerification })))
 
@@ -81,7 +80,6 @@ const supplierNav = [
   { to: '/supplier/products', label: 'Products', Icon: Boxes },
   { to: '/supplier/inventory', label: 'Inventory', Icon: Warehouse },
   { to: '/supplier/earnings', label: 'Earnings', Icon: Receipt },
-  { to: '/supplier/retailers', label: 'Retailers', Icon: Users },
   { to: '/supplier/notifications', label: 'Notifications', Icon: Bell },
   { to: '/supplier/settings', label: 'Settings', Icon: Settings },
 ]
@@ -182,7 +180,6 @@ export default function App() {
               <Route path="products/:id/edit" element={<SupplierProductEdit />} />
               <Route path="inventory" element={<SupplierInventory />} />
               <Route path="earnings" element={<SupplierEarnings />} />
-              <Route path="retailers" element={<SupplierRetailers />} />
               <Route path="notifications" element={<SupplierNotifications />} />
               <Route path="settings" element={<SupplierSettings />} />
             </Route>

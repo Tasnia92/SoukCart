@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, ImagePlus, MoreVertical, Package, Percent, RefreshCw, Wallet } from 'lucide-react'
+import { CheckCircle2, ImagePlus, MoreVertical, Package, Percent, RefreshCw, Wallet } from 'lucide-react'
 import { Badge, Button, Card, Input, Label, StatCard } from '@/components/ui'
 import { CancelOrderModal } from '@/components/CancelOrderModal'
 import { NotificationsInbox } from '@/components/NotificationsInbox'
 import { Brand } from '@/components/Brand'
 import { api } from '@/services/api'
-import { money, cn, statusLabel, canCancelStatus, downloadCsv } from '@/lib/utils'
+import { money, cn, statusLabel, canCancelStatus } from '@/lib/utils'
 import { useAuth } from '@/context/auth'
 import { usePoll } from '@/lib/poll'
 
@@ -47,14 +47,7 @@ function ImagePicker({ url, onUrl, onError }: { url: string; onUrl: (u: string) 
 export function SupplierDashboard() {
   const { user } = useAuth()
   const [data, setData] = useState<any>(null)
-  const [updated, setUpdated] = useState<Date | null>(null)
-  function load() {
-    return api.get('/supplier/dashboard').then((d) => {
-      setData(d)
-      setUpdated(new Date())
-    })
-  }
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void api.get('/supplier/dashboard').then(setData) }, [])
   if (!data) return <p className="text-muted">Loading…</p>
   const s = data.stats
   const first = user?.name?.split(' ')[0] || 'there'
@@ -66,9 +59,6 @@ export function SupplierDashboard() {
           <h2 className="text-2xl font-semibold mt-1">Welcome, {first}.</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void load()} className="text-sm text-muted inline-flex items-center gap-1 hover:text-foreground">
-            Updated {updated ? updated.toLocaleTimeString() : 'just now'} <RefreshCw size={14} />
-          </button>
           <Link to="/supplier/products/new"><Button variant="secondary">+ Add product</Button></Link>
           <Link to="/supplier/orders"><Button><Package size={14} /> Process orders</Button></Link>
         </div>
@@ -146,16 +136,7 @@ export function SupplierOrders() {
   const visible = orders.filter((o) => tabMatch(o, tab))
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="text-2xl font-semibold">Orders</h2>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => downloadCsv('supplier-orders.csv', [
-            ['Order', 'Retailer', 'Status', 'Total', 'Date'],
-            ...visible.map((o) => [o.orderNumber, o.retailer?.name || '', o.status, o.subtotal, new Date(o.createdAt).toLocaleDateString()]),
-          ])}>Export</Button>
-          <Button variant="secondary" onClick={() => void load()}>Refresh</Button>
-        </div>
-      </div>
+      <h2 className="text-2xl font-semibold mb-4">Orders</h2>
       <div className="flex gap-2 mb-4 flex-wrap">
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={cn('rounded-full px-3 py-1.5 text-sm', tab === t ? 'bg-ink text-white' : 'bg-subtle')}>{t} {orders.filter((o) => tabMatch(o, t)).length}</button>
@@ -216,7 +197,6 @@ export function SupplierOrders() {
 export function SupplierProducts() {
   const [products, setProducts] = useState<any[]>([])
   const [q, setQ] = useState('')
-  const [status, setStatus] = useState('all')
   const [category, setCategory] = useState('')
   const [sort, setSort] = useState('name')
   const [menu, setMenu] = useState<string | null>(null)
@@ -224,9 +204,6 @@ export function SupplierProducts() {
   useEffect(() => { void load() }, [])
   const cats = [...new Set(products.map((p) => p.category?.name).filter(Boolean))]
   const filtered = products.filter((p) => {
-    if (status === 'hidden' && p.isActive !== false) return false
-    if (status !== 'all' && status !== 'hidden' && p.status !== status) return false
-    if (status === 'approved' && p.isActive === false) return false
     if (category && (p.category?.name || '') !== category) return false
     if (q && !p.name.toLowerCase().includes(q.toLowerCase())) return false
     return true
@@ -240,8 +217,8 @@ export function SupplierProducts() {
         </div>
         <Link to="/supplier/products/new"><Button>+ Add product</Button></Link>
       </div>
-      <Card className="p-4 mb-4">
-        <div className="flex flex-wrap gap-2 items-center">
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap gap-2 items-center p-4 border-b border-border">
           <Input className="max-w-xs" placeholder="Search products" value={q} onChange={(e)=>setQ(e.target.value)} />
           <select className="h-10 rounded-[8px] border border-border bg-field px-3 text-sm" value={category} onChange={(e)=>setCategory(e.target.value)}>
             <option value="">All categories</option>
@@ -251,22 +228,10 @@ export function SupplierProducts() {
             <option value="name">Name A–Z</option>
             <option value="price">Price low–high</option>
           </select>
-          {[
-            ['all', `All (${products.length})`],
-            ['approved', 'Active'],
-            ['pending', 'Pending'],
-            ['rejected', 'Rejected'],
-            ['hidden', 'Hidden'],
-          ].map(([s, label])=>(
-            <button key={s} onClick={()=>setStatus(s)} className={cn('rounded-full px-3 py-1.5 text-sm', status===s?'bg-ink text-white':'bg-subtle')}>
-              {label}
-            </button>
-          ))}
         </div>
-      </Card>
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 p-4">
         {filtered.map((p)=>(
-          <Card key={p._id} className="overflow-hidden flex flex-col">
+          <div key={p._id} className="overflow-hidden flex flex-col rounded-2xl border border-border">
             <div className="relative">
               <img src={p.imageUrl} className="img-outline h-36 w-full object-cover bg-canvas" alt={p.name} />
               <div className="absolute top-2 right-2">
@@ -288,9 +253,11 @@ export function SupplierProducts() {
               </div>
               <Link to={`/supplier/products/${p._id}/edit`} className="mt-auto"><Button variant="secondary" className="w-full h-8 text-xs">Edit product</Button></Link>
             </div>
-          </Card>
+          </div>
         ))}
       </div>
+      {!filtered.length && <p className="p-8 text-center text-muted">No products</p>}
+      </Card>
     </div>
   )
 }
@@ -518,7 +485,6 @@ export function SupplierInventory() {
     })
   }
   useEffect(() => { void load() }, [])
-  const out = products.filter((p)=>p.stock<=0).length
   const allSelected = products.length > 0 && products.every((p)=>selected.has(p._id))
   const someSelected = selected.size > 0 && !allSelected
   useEffect(() => {
@@ -556,35 +522,10 @@ export function SupplierInventory() {
       setBulkErr(e instanceof Error ? e.message : 'Apply failed')
     }
   }
-  async function importCsv(file: File) {
-    const text = await file.text()
-    const lines = text.split(/\r?\n/).slice(1)
-    for (const line of lines) {
-      const [name, stock] = line.split(',').map((s) => s.replace(/"/g, '').trim())
-      const p = products.find((x) => x.name === name)
-      if (p && stock !== '') await api.patch(`/products/${p._id}`, { stock: Number(stock) })
-    }
-    await load()
-  }
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="text-2xl font-semibold">Inventory management</h2>
-        <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => void load()}>Refresh</Button>
-          <Button variant="secondary" onClick={() => downloadCsv('inventory.csv', [['Product','Stock','MOQ'], ...products.map((p)=>[p.name, p.stock, p.moq])])}>Export</Button>
-          <label className="inline-flex">
-            <input type="file" accept=".csv,text/csv" className="hidden" onChange={(e)=>{ const f=e.target.files?.[0]; if (f) void importCsv(f); e.target.value='' }} />
-            <Button type="button" variant="secondary" onClick={(e)=>{(e.currentTarget.previousSibling as HTMLInputElement)?.click()}}>Import</Button>
-          </label>
-          <Button onClick={() => document.getElementById('inventory-table')?.scrollIntoView({ behavior: 'smooth' })}>Manage</Button>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4 mb-4">
-        <StatCard Icon={Package} title="Catalog" note="Listed products" value={products.length} foot="All inventory rows" />
-        <StatCard Icon={AlertTriangle} title="Out of stock" note="Stock at or below zero" value={out} foot="Need restocking" />
-      </div>
-      <Card className="overflow-hidden" id="inventory-table">
+      <h2 className="text-2xl font-semibold mb-4">Inventory management</h2>
+      <Card className="overflow-hidden">
         <div className="px-4 py-3 border-b border-border">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -624,7 +565,6 @@ export function SupplierInventory() {
 
 export function SupplierEarnings() {
   const [data, setData] = useState<any>(null)
-  const [chip, setChip] = useState<'All' | 'Pending' | 'Paid'>('All')
   usePoll(() => { void api.get('/supplier/earnings').then(setData) }, [])
   if (!data) return <p className="text-muted">Loading…</p>
   const payouts: any[] = data.payouts || []
@@ -699,12 +639,6 @@ export function SupplierEarnings() {
       }),
   ].sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
 
-  const visible = rows.filter((r) => {
-    if (chip === 'Paid') return r.status === 'paid'
-    if (chip === 'Pending') return r.status === 'pending' || r.status === 'awaiting_cod'
-    return true
-  })
-
   function statusBadge(status: LedgerRow['status']) {
     if (status === 'paid') return <Badge className="bg-success-soft text-success">Paid</Badge>
     if (status === 'pending') return <Badge className="bg-warning-soft text-warning">Pending</Badge>
@@ -721,18 +655,11 @@ export function SupplierEarnings() {
         <StatCard Icon={Percent} title="Commission rate" note="Platform commission" value={`${Math.round(Number(data.commissionRate ?? 0.1) * 1000) / 10}%`} foot="Applied to earnings" />
       </div>
       <Card className="overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <div className="font-medium">Payout ledger</div>
-          <div className="flex gap-2 text-sm">
-            {(['All', 'Pending', 'Paid'] as const).map((c) => (
-              <button key={c} type="button" onClick={() => setChip(c)} className={cn('px-3 py-1 rounded-full', chip === c ? 'bg-ink text-white' : 'bg-subtle')}>{c}</button>
-            ))}
-          </div>
-        </div>
+        <div className="px-4 py-3 border-b border-border font-medium">Payout ledger</div>
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead className="bg-canvas text-muted text-left"><tr><th className="px-4 py-3">Order / Payout</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Status</th></tr></thead>
           <tbody>
-            {visible.map((r) => (
+            {rows.map((r) => (
               <tr key={r.key} className="border-t border-border">
                 <td className="px-4 py-3">
                   <div>{r.label}</div>
@@ -743,40 +670,7 @@ export function SupplierEarnings() {
                 <td className="px-4 py-3">{statusBadge(r.status)}</td>
               </tr>
             ))}
-            {!visible.length && <tr><td colSpan={4} className="p-8 text-center text-muted">No ledger entries yet</td></tr>}
-          </tbody>
-        </table></div>
-      </Card>
-    </div>
-  )
-}
-
-export function SupplierRetailers() {
-  const [retailers, setRetailers] = useState<any[]>([])
-  useEffect(() => { void api.get<{ retailers: any[] }>('/supplier/retailers').then((d) => setRetailers(d.retailers)) }, [])
-  return (
-    <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="text-2xl font-semibold">Retailers.</h2>
-        <Button variant="secondary" onClick={() => downloadCsv('retailers.csv', [
-          ['Retailer', 'Email', 'Orders', 'Gross', 'Last order'],
-          ...retailers.map((r)=>[r.businessName || r.name, r.email, r.orders ?? 0, r.gross || 0, r.lastOrderAt ? new Date(r.lastOrderAt).toLocaleDateString() : '']),
-        ])}>Export CSV</Button>
-      </div>
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead className="bg-canvas text-muted text-left"><tr><th className="px-4 py-3">Retailer</th><th className="px-4 py-3">Email</th><th className="px-4 py-3">Orders</th><th className="px-4 py-3">Gross</th><th className="px-4 py-3">Last order</th></tr></thead>
-          <tbody>
-            {retailers.map((r)=>(
-              <tr key={r._id} className="border-t border-border">
-                <td className="px-4 py-3 font-medium">{r.businessName || r.name}</td>
-                <td className="px-4 py-3">{r.email}</td>
-                <td className="px-4 py-3">{r.orders ?? 0}</td>
-                <td className="px-4 py-3 tabular-nums">{money(r.gross || 0)}</td>
-                <td className="px-4 py-3 text-muted">{r.lastOrderAt ? new Date(r.lastOrderAt).toLocaleDateString() : '—'}</td>
-              </tr>
-            ))}
-            {!retailers.length && <tr><td colSpan={5} className="p-8 text-center text-muted">No retailers yet</td></tr>}
+            {!rows.length && <tr><td colSpan={4} className="p-8 text-center text-muted">No ledger entries yet</td></tr>}
           </tbody>
         </table></div>
       </Card>
