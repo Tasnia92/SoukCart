@@ -25,6 +25,7 @@ import { NotificationsInbox } from '@/components/NotificationsInbox'
 import { api } from '@/services/api'
 import { money, cn, statusLabel } from '@/lib/utils'
 import { usePoll } from '@/lib/poll'
+import { useAuth } from '@/context/auth'
 
 function statusTone(status: string) {
   if (String(status).includes('cancel')) return 'bg-danger-soft text-danger-ink'
@@ -1193,6 +1194,7 @@ export function AdminVerificationDetail() {
 }
 
 export function AdminUsers() {
+  const { user: me } = useAuth()
   const [users, setUsers] = useState<any[]>([])
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'retailer' })
@@ -1261,13 +1263,17 @@ export function AdminUsers() {
                 <td className="px-4 py-3">{u.role === 'admin' || u.verificationStatus === 'approved' ? 'Yes' : 'No'}</td>
                 <td className="px-4 py-3 text-xs text-muted font-mono">{u._id?.slice(-8)}</td>
                 <td className="px-4 py-3 text-right">
-                  <DropdownMenu
-                    button={<span className="inline-flex p-1 text-muted"><MoreVertical size={16} /></span>}
-                  >
-                    <button className="w-full text-left px-3 py-1.5 text-sm hover:bg-canvas rounded" onClick={() => void toggleActive(u)}>
-                      {u.isActive === false ? 'Activate' : 'Deactivate'}
-                    </button>
-                  </DropdownMenu>
+                  {String(u._id) === String(me?.id) ? (
+                    <span className="text-xs text-muted">You</span>
+                  ) : (
+                    <DropdownMenu
+                      button={<span className="inline-flex p-1 text-muted"><MoreVertical size={16} /></span>}
+                    >
+                      <button className="w-full text-left px-3 py-1.5 text-sm hover:bg-canvas rounded" onClick={() => void toggleActive(u)}>
+                        {u.isActive === false ? 'Activate' : 'Deactivate'}
+                      </button>
+                    </DropdownMenu>
+                  )}
                 </td>
               </tr>
             ))}
