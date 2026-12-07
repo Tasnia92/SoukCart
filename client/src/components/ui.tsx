@@ -192,15 +192,17 @@ export function StatCard({
       </div>
       {note ? <div className="text-xs text-muted mt-4">{note}</div> : null}
       <div className="font-display text-[26px] font-semibold tracking-tight tabular-nums mt-1">{value}</div>
-      <div className="text-xs mt-3 flex items-center gap-1.5 text-muted">
-        {typeof delta === 'number' ? (
-          <>
-            <Delta value={delta} /> <span>vs last month</span>
-          </>
-        ) : (
-          foot
-        )}
-      </div>
+      {typeof delta === 'number' || foot ? (
+        <div className="text-xs mt-3 flex items-center gap-1.5 text-muted">
+          {typeof delta === 'number' ? (
+            <>
+              <Delta value={delta} /> <span>vs last month</span>
+            </>
+          ) : (
+            foot
+          )}
+        </div>
+      ) : null}
     </Card>
   )
   if (to) {

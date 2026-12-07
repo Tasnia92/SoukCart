@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CheckCircle2, ImagePlus, MoreVertical, Package, Percent, RefreshCw, Wallet } from 'lucide-react'
+import { CheckCircle2, ImagePlus, MoreVertical, Package, Percent, Wallet } from 'lucide-react'
 import { Badge, Button, Card, Input, Label, StatCard } from '@/components/ui'
 import { CancelOrderModal } from '@/components/CancelOrderModal'
 import { NotificationsInbox } from '@/components/NotificationsInbox'
@@ -683,7 +683,7 @@ export function SupplierNotifications() {
 }
 
 export function SupplierSettings() {
-  const { user, refresh, updateProfile, changeEmail, changePassword } = useAuth()
+  const { user, updateProfile, changeEmail, changePassword } = useAuth()
   const [profile, setProfile] = useState({
     businessName: user?.businessName || user?.name || '',
     description: user?.businessDescription || '',
@@ -716,7 +716,6 @@ export function SupplierSettings() {
     <div className="max-w-3xl space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold">Settings.</h2>
-        <Button variant="secondary" className="gap-2" onClick={() => void refresh()}><RefreshCw size={14} /> Refresh</Button>
       </div>
 
       <Card className="p-5 space-y-4">

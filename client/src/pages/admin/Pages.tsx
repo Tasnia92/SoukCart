@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
-  AlertTriangle,
   BadgeCheck,
   Banknote,
   CheckCircle2,
@@ -37,11 +36,6 @@ function statusTone(status: string) {
   return 'bg-subtle'
 }
 
-function pctDelta(cur: number, prev: number): number | null {
-  if (!prev || prev <= 0) return null
-  return Math.round(((cur - prev) / prev) * 1000) / 10
-}
-
 function dayLabel(iso: string) {
   return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
@@ -64,7 +58,6 @@ export function AdminHome() {
       title: 'Order value',
       note: `${money(orderValue?.prevMonth?.subtotal)} previous month`,
       value: money(orderValue?.thisMonth?.subtotal),
-      delta: pctDelta(orderValue?.thisMonth?.subtotal, orderValue?.prevMonth?.subtotal),
       to: '/admin/delivery-fees',
     },
     {
@@ -72,7 +65,6 @@ export function AdminHome() {
       title: 'Collected revenue',
       note: `${money(monthly?.prevMonth?.commission)} previous month`,
       value: money(monthly?.thisMonth?.commission),
-      delta: pctDelta(monthly?.thisMonth?.commission, monthly?.prevMonth?.commission),
       to: '/admin/payouts',
     },
     {
@@ -104,9 +96,6 @@ export function AdminHome() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="secondary" className="gap-2" onClick={() => void load()}>
-            <RefreshCw size={14} /> Refresh
-          </Button>
           <Link to="/admin/orders">
             <Button className="gap-2">
               <ShoppingCart size={14} /> View orders
@@ -223,7 +212,6 @@ export function AdminOrders() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-2xl font-semibold">Orders</h2>
-        <Button variant="secondary" onClick={() => void load()}>Refresh</Button>
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="relative w-full sm:max-w-xs">
@@ -359,12 +347,10 @@ export function AdminDeliveryFees() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-2xl font-semibold">Delivery fees</h2>
-        <Button variant="secondary" onClick={() => void load()}>Refresh</Button>
       </div>
       <p className="text-sm text-muted mb-4">Every order pays its delivery fee through SSLCommerz before suppliers can confirm it. This page shows which retailers have paid.</p>
-      <div className="grid sm:grid-cols-3 gap-4 mb-6">
+      <div className="grid sm:grid-cols-2 gap-4 mb-6">
         <StatCard Icon={CheckCircle2} title="Collected" value={money(sum('paid'))} foot={`${count('paid')} orders paid`} />
-        <StatCard Icon={Clock} title="Not paid yet" value={money(sum('unpaid'))} foot={`${count('unpaid')} orders awaiting payment`} />
         <StatCard Icon={RefreshCw} title="Refunded" value={money(sum('refunded'))} foot={`${count('refunded')} cancelled after payment`} />
       </div>
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -448,7 +434,6 @@ export function AdminRefunds() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-2xl font-semibold">Refund</h2>
-        <Button variant="secondary" onClick={() => void load()}>Refresh</Button>
       </div>
       <p className="text-sm text-muted mb-3">Refunds are sent manually outside the gateway. Mark complete after you transfer the money.</p>
       <div className="flex flex-wrap gap-2 mb-4">
@@ -729,8 +714,6 @@ export function AdminDisputes() {
     }
   }
   const filtered = items.filter((c) => !q || c.subject.toLowerCase().includes(q.toLowerCase()))
-  const openCount = items.filter((c) => c.status === 'open').length
-  const review = items.filter((c) => c.status === 'in_review').length
   const resolved = items.filter((c) => c.status === 'resolved').length
   const thread: any[] = viewing
     ? viewing.messages?.length
@@ -740,10 +723,8 @@ export function AdminDisputes() {
   return (
     <div>
       <h2 className="text-2xl font-semibold mb-4">Disputes</h2>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+      <div className="grid grid-cols-2 gap-4 mb-4">
         <StatCard Icon={Scale} title="Total" value={items.length} foot="All reported disputes" />
-        <StatCard Icon={AlertTriangle} title="Open" value={openCount} foot="Awaiting review" />
-        <StatCard Icon={Clock} title="In review" value={review} foot="Being worked on" />
         <StatCard Icon={CheckCircle2} title="Resolved" value={resolved} foot="Closed disputes" />
       </div>
       <Input className="max-w-sm mb-4" placeholder="Search complaints" value={q} onChange={(e) => setQ(e.target.value)} />
