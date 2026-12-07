@@ -58,7 +58,7 @@ export function AdminHome() {
       title: 'Order value',
       note: `${money(orderValue?.prevMonth?.subtotal)} previous month`,
       value: money(orderValue?.thisMonth?.subtotal),
-      to: '/admin/delivery-fees',
+      to: '/admin/orders',
     },
     {
       Icon: Wallet,
