@@ -654,20 +654,15 @@ export function AdminPayouts() {
       </Card>
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border">
-          <div>
-            <div className="font-medium">Payout ledger</div>
-            <p className="text-xs text-muted">
-              {q ? `${ledgerRows.length} of ${data.payouts.length}` : `${ledgerRows.length}`} entries · newest first
-            </p>
-          </div>
+          <div className="font-medium">Payout ledger</div>
           <div className="relative w-full sm:max-w-xs">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <Input
               value={ledgerQuery}
               onChange={(e) => setLedgerQuery(e.target.value)}
-              placeholder="Search supplier, note, status…"
+              placeholder="Search ledger"
               className="pl-9 h-9"
-              aria-label="Search payout ledger"
+              aria-label="Search ledger"
             />
           </div>
         </div>
