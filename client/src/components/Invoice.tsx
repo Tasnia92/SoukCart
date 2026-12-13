@@ -51,13 +51,19 @@ export function InvoiceSheet({ order, className }: { order: InvoiceOrder; classN
   const completedOn = order.deliveredAt ? fmtDate(order.deliveredAt) : fmtDate(order.confirmedAt)
   const billTo = order.retailer?.businessName || order.retailer?.name || 'Retailer'
 
-  const paymentStatus = order.paymentStatus === 'paid' || order.productAmountPaid
+  const isPaidFull = order.paymentStatus === 'paid' || order.productAmountPaid
+  const paymentStatus = isPaidFull
     ? 'Paid'
     : order.paymentStatus === 'refunded'
       ? 'Refunded'
       : order.paymentMethod === 'cod'
-        ? 'Collect on delivery'
-        : 'Unpaid'
+        ? 'Pending (COD)'
+        : 'Pending'
+  const paymentTone = isPaidFull
+    ? 'bg-success-soft text-success'
+    : order.paymentStatus === 'refunded'
+      ? 'bg-danger-soft text-danger-ink'
+      : 'bg-warning-soft text-warning'
 
   const rows = items.map((it, i) => ({
     key: i,
@@ -82,6 +88,9 @@ export function InvoiceSheet({ order, className }: { order: InvoiceOrder; classN
         <div className="text-right">
           <div className="font-display text-3xl font-bold tracking-tight text-ink">INVOICE</div>
           <div className="mt-1 font-medium text-primary">{order.orderNumber || '—'}</div>
+          <span className={cn('mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold', paymentTone)}>
+            {paymentStatus}
+          </span>
         </div>
       </div>
 
@@ -200,7 +209,7 @@ export function PrintInvoiceModal({ order, onClose }: { order: InvoiceOrder | nu
         <div className="invoice-toolbar flex items-center justify-between gap-3 border-b border-border px-5 py-3">
           <p className="text-sm font-semibold">Invoice preview</p>
           <div className="flex items-center gap-2">
-            <Button onClick={() => window.print()}>Print</Button>
+            <Button onClick={() => window.print()}>Print / Save PDF</Button>
             <button
               type="button"
               aria-label="Close"

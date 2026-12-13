@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { MoreVertical } from 'lucide-react'
+import { MoreVertical, Printer } from 'lucide-react'
 import { Badge, Button, Card, DropdownMenu, Label } from '@/components/ui'
 import { CancelOrderModal } from '@/components/CancelOrderModal'
+import { PrintInvoiceModal, type InvoiceOrder } from '@/components/Invoice'
 import { api } from '@/services/api'
 import { money, cn, statusLabel, canCancelStatus, needsPaymentRetry } from '@/lib/utils'
 import { usePoll } from '@/lib/poll'
@@ -46,6 +47,8 @@ export function RetailerOrders() {
   const paid = params.get('paid')
   const [cancelTarget, setCancelTarget] = useState<any | null>(null)
   const [cancelling, setCancelling] = useState(false)
+  const [invoiceTarget, setInvoiceTarget] = useState<InvoiceOrder | null>(null)
+  const autoOpenedPaid = useRef<string | null>(null)
   const [showFilters, setShowFilters] = useState(false)
   const [typeFilter, setTypeFilter] = useState<'All' | 'COD' | 'Online'>('All')
   const [payFilter, setPayFilter] = useState<'All' | 'Paid' | 'Unpaid' | 'Failed'>('All')
@@ -53,7 +56,14 @@ export function RetailerOrders() {
   const load = useCallback(async () => {
     const d = await api.get<{ orders: any[] }>('/orders')
     setOrders(d.orders)
-  }, [])
+    if (paid && autoOpenedPaid.current !== paid) {
+      const match = d.orders.find((o: any) => o.orderNumber === paid)
+      if (match) {
+        autoOpenedPaid.current = paid
+        setInvoiceTarget(match)
+      }
+    }
+  }, [paid])
 
   usePoll(() => void load(), [load])
 
@@ -238,9 +248,18 @@ export function RetailerOrders() {
                     </div>
                   </td>
                   <td className="px-3 py-3">
-                    <div className="flex flex-col items-end gap-1">
+                    <div className="flex items-center justify-end gap-1.5">
                       {needsPaymentRetry(o) && (
                         <Button className="h-8 text-xs" onClick={() => void retry(o._id).catch((e) => window.alert(e instanceof Error ? e.message : 'Retry failed'))}>Retry pay</Button>
+                      )}
+                      {!['awaiting_payment', 'cancelled', 'supplier_cancelled'].includes(o.status) && (
+                        <Button
+                          variant="secondary"
+                          className="h-8 text-xs"
+                          onClick={() => setInvoiceTarget(o)}
+                        >
+                          <Printer size={13} /> Invoice
+                        </Button>
                       )}
                       {canCancelStatus(o.status) && (
                         <DropdownMenu
@@ -258,6 +277,7 @@ export function RetailerOrders() {
         </table></div>
         {!visible.length && <p className="p-8 text-center text-muted">No orders yet.</p>}
       </Card>
+      <PrintInvoiceModal order={invoiceTarget} onClose={() => setInvoiceTarget(null)} />
       <CancelOrderModal
         open={!!cancelTarget}
         orderNumber={cancelTarget?.orderNumber || ''}

@@ -112,15 +112,11 @@ export function RetailerTracking() {
                         Order placed on <span className="font-medium text-foreground">{fmtDateTime(o.createdAt)}</span>
                       </p>
                     </div>
-                    {o.status === 'out_for_delivery' ? (
-                      <div className="flex flex-wrap gap-2">
-                        <Button onClick={() => setInvoiceTarget(o)}>
-                          Print Invoice <Printer size={14} />
-                        </Button>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted">Invoice available once the order is out for delivery.</p>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <Button onClick={() => setInvoiceTarget(o)}>
+                        Print / Save PDF <Printer size={14} />
+                      </Button>
+                    </div>
                   </div>
                   <div className="mt-8 mb-2">
                     <OrderTimeline {...o} />
