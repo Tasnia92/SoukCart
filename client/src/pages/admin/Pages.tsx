@@ -527,6 +527,7 @@ export function AdminPayouts() {
   const [ratePct, setRatePct] = useState('10')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [ledgerQuery, setLedgerQuery] = useState('')
   function load() {
     return api.get('/admin/payouts').then((d) => {
       setData(d)
@@ -584,6 +585,31 @@ export function AdminPayouts() {
   const pendingBatch = data.balances.reduce((s: number, b: any) => s + (b.pendingPayouts || 0), 0)
   const paid = data.balances.reduce((s: number, b: any) => s + (b.alreadyPaid || 0), 0)
   const rate = Number(data.commissionRate || 0)
+  const q = ledgerQuery.trim().toLowerCase()
+  const ledgerRows = [...(data.payouts || [])]
+    .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .filter((p: any) => {
+      if (!q) return true
+      const hay = [
+        p.supplier?.businessName,
+        p.supplier?.name,
+        p.supplier?.email,
+        p.note,
+        p.status,
+        p._id,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      return hay.includes(q)
+    })
+
+  function payoutTone(status: string) {
+    if (status === 'paid') return 'bg-success-soft text-success'
+    if (status === 'pending') return 'bg-warning-soft text-warning'
+    if (status === 'failed' || status === 'reversed') return 'bg-danger-soft text-danger-ink'
+    return ''
+  }
   return (
     <div>
       <p className="text-xs uppercase tracking-wide text-muted">Finance</p>
@@ -627,18 +653,36 @@ export function AdminPayouts() {
         </table></div>
       </Card>
       <Card className="overflow-hidden">
-        <div className="px-4 py-3 font-medium border-b border-border">Payout ledger</div>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border">
+          <div>
+            <div className="font-medium">Payout ledger</div>
+            <p className="text-xs text-muted">
+              {q ? `${ledgerRows.length} of ${data.payouts.length}` : `${ledgerRows.length}`} entries · newest first
+            </p>
+          </div>
+          <div className="relative w-full sm:max-w-xs">
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <Input
+              value={ledgerQuery}
+              onChange={(e) => setLedgerQuery(e.target.value)}
+              placeholder="Search supplier, note, status…"
+              className="pl-9 h-9"
+              aria-label="Search payout ledger"
+            />
+          </div>
+        </div>
         <div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead className="bg-canvas text-muted text-left"><tr><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Net to supplier</th><th className="px-4 py-3">Commission</th><th className="px-4 py-3">Orders</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Date</th><th className="px-4 py-3"></th></tr></thead>
+          <thead className="bg-canvas text-muted text-left"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Note</th><th className="px-4 py-3">Net to supplier</th><th className="px-4 py-3">Commission</th><th className="px-4 py-3">Orders</th><th className="px-4 py-3">Status</th><th className="px-4 py-3"></th></tr></thead>
           <tbody>
-            {data.payouts.map((p: any) => (
+            {ledgerRows.map((p: any) => (
               <tr key={p._id} className="border-t border-border">
-                <td className="px-4 py-3">{p.supplier?.businessName || p.supplier?.name || 'Unknown supplier'}</td>
+                <td className="px-4 py-3 whitespace-nowrap text-muted">{new Date(p.createdAt).toLocaleString()}</td>
+                <td className="px-4 py-3 font-medium">{p.supplier?.businessName || p.supplier?.name || 'Unknown supplier'}</td>
+                <td className="px-4 py-3 text-muted">{p.note || '—'}</td>
                 <td className="px-4 py-3 tabular-nums">{money(p.amount)}</td>
                 <td className="px-4 py-3 tabular-nums">{money(p.commissionTotal || 0)}</td>
                 <td className="px-4 py-3">{p.orderIds?.length || 0}</td>
-                <td className="px-4 py-3"><Badge>{p.status}</Badge></td>
-                <td className="px-4 py-3">{new Date(p.createdAt).toLocaleDateString()}</td>
+                <td className="px-4 py-3"><Badge className={payoutTone(p.status)}>{p.status}</Badge></td>
                 <td className="px-4 py-3 text-right">
                   {p.status === 'pending' && (
                     <Button className="h-8 text-xs" disabled={busy} onClick={() => void markPaid(p._id)}>Mark paid</Button>
@@ -646,7 +690,13 @@ export function AdminPayouts() {
                 </td>
               </tr>
             ))}
-            {!data.payouts.length && <tr><td colSpan={7} className="p-8 text-center text-muted">No payouts yet</td></tr>}
+            {!ledgerRows.length && (
+              <tr>
+                <td colSpan={8} className="p-8 text-center text-muted">
+                  {q ? 'No matching payouts' : 'No payouts yet'}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table></div>
       </Card>
