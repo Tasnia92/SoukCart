@@ -349,7 +349,6 @@ export function AdminDeliveryFees() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-2xl font-semibold">Delivery fees</h2>
       </div>
-      <p className="text-sm text-muted mb-4">Every order pays its delivery fee through SSLCommerz before suppliers can confirm it. This page shows which retailers have paid.</p>
       <div className="grid sm:grid-cols-2 gap-4 mb-6">
         <StatCard Icon={CheckCircle2} title="Collected" value={money(sum('paid'))} foot={`${count('paid')} orders paid`} />
         <StatCard Icon={RefreshCw} title="Refunded" value={money(sum('refunded'))} foot={`${count('refunded')} cancelled after payment`} />
