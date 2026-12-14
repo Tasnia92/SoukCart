@@ -288,7 +288,10 @@ export const reviewVerification = asyncHandler(async (req, res) => {
 // DOES:   returns all payouts, each supplier's computed balance, and the current
 //         commission rate (see computeSupplierBalance in payout.service.js).
 export const listPayouts = asyncHandler(async (_req, res) => {
-  const payouts = await Payout.find().populate('supplier', 'name businessName email').sort({ createdAt: -1 });
+  const payouts = await Payout.find()
+    .populate('supplier', 'name businessName email')
+    .populate('orderIds', 'orderNumber')
+    .sort({ createdAt: -1 });
   const suppliers = await User.find({ role: 'supplier' });
   const balances = [];
   for (const s of suppliers) {

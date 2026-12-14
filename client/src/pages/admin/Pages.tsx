@@ -584,12 +584,21 @@ export function AdminPayouts() {
   const pendingBatch = data.balances.reduce((s: number, b: any) => s + (b.pendingPayouts || 0), 0)
   const paid = data.balances.reduce((s: number, b: any) => s + (b.alreadyPaid || 0), 0)
   const rate = Number(data.commissionRate || 0)
+  function orderIdLabel(p: any) {
+    const nums = (p.orderIds || [])
+      .map((o: any) => (typeof o === 'string' ? o : o?.orderNumber || o?._id))
+      .filter(Boolean)
+    if (nums.length) return nums.join(', ')
+    return p.note || '—'
+  }
+
   const q = ledgerQuery.trim().toLowerCase()
   const ledgerRows = [...(data.payouts || [])]
     .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .filter((p: any) => {
       if (!q) return true
       const hay = [
+        orderIdLabel(p),
         p.supplier?.businessName,
         p.supplier?.name,
         p.supplier?.email,
@@ -666,16 +675,14 @@ export function AdminPayouts() {
           </div>
         </div>
         <div className="overflow-x-auto"><table className="w-full text-sm">
-          <thead className="bg-canvas text-muted text-left"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Note</th><th className="px-4 py-3">Net to supplier</th><th className="px-4 py-3">Commission</th><th className="px-4 py-3">Orders</th><th className="px-4 py-3">Status</th><th className="px-4 py-3"></th></tr></thead>
+          <thead className="bg-canvas text-muted text-left"><tr><th className="px-4 py-3">Order ID</th><th className="px-4 py-3">Supplier</th><th className="px-4 py-3">Net to supplier</th><th className="px-4 py-3">Commission</th><th className="px-4 py-3">Status</th><th className="px-4 py-3"></th></tr></thead>
           <tbody>
             {ledgerRows.map((p: any) => (
               <tr key={p._id} className="border-t border-border">
-                <td className="px-4 py-3 whitespace-nowrap text-muted">{new Date(p.createdAt).toLocaleString()}</td>
-                <td className="px-4 py-3 font-medium">{p.supplier?.businessName || p.supplier?.name || 'Unknown supplier'}</td>
-                <td className="px-4 py-3 text-muted">{p.note || '—'}</td>
+                <td className="px-4 py-3 font-medium whitespace-nowrap">{orderIdLabel(p)}</td>
+                <td className="px-4 py-3">{p.supplier?.businessName || p.supplier?.name || 'Unknown supplier'}</td>
                 <td className="px-4 py-3 tabular-nums">{money(p.amount)}</td>
                 <td className="px-4 py-3 tabular-nums">{money(p.commissionTotal || 0)}</td>
-                <td className="px-4 py-3">{p.orderIds?.length || 0}</td>
                 <td className="px-4 py-3"><Badge className={payoutTone(p.status)}>{p.status}</Badge></td>
                 <td className="px-4 py-3 text-right">
                   {p.status === 'pending' && (
@@ -686,7 +693,7 @@ export function AdminPayouts() {
             ))}
             {!ledgerRows.length && (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-muted">
+                <td colSpan={6} className="p-8 text-center text-muted">
                   {q ? 'No matching payouts' : 'No payouts yet'}
                 </td>
               </tr>
