@@ -61,7 +61,7 @@ import { notifyUser } from '../services/notify.js';
 export const dashboard = asyncHandler(async (_req, res) => {
   const [users, orders, products, pendingProducts, pendingVerifications, openComplaints, pendingRefunds] = await Promise.all([
     User.countDocuments(),
-    Order.countDocuments(),
+    Order.countDocuments({ deliveryFeePaid: true }),
     Product.countDocuments({ status: { $ne: 'removed' } }),
     Product.countDocuments({ status: 'pending' }),
     User.countDocuments({ role: 'supplier', verificationStatus: 'pending' }),
@@ -153,7 +153,7 @@ export const dashboard = asyncHandler(async (_req, res) => {
   since.setDate(since.getDate() - 6);
   since.setHours(0, 0, 0, 0);
   const byDay = await Order.aggregate([
-    { $match: { createdAt: { $gte: since } } },
+    { $match: { deliveryFeePaid: true, createdAt: { $gte: since } } },
     {
       $group: {
         _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: tz } },

@@ -60,7 +60,7 @@ export const placeOrder = asyncHandler(async (req, res) => {
 });
 
 export const myOrders = asyncHandler(async (req, res) => {
-  const filter = {};
+  const filter = { deliveryFeePaid: true };
   if (req.user.role === 'retailer') filter.retailer = req.user._id;
   if (req.user.role === 'supplier') {
     filter.$or = [
@@ -68,12 +68,11 @@ export const myOrders = asyncHandler(async (req, res) => {
       { suppliers: req.user._id },
       { 'items.supplier': req.user._id },
     ];
-    filter.deliveryFeePaid = true;
   }
 
   if (req.query.status) {
     filter.status = req.query.status;
-  } else if (req.query.all !== '1' && req.user.role === 'supplier') {
+  } else {
     filter.status = { $nin: ['awaiting_payment'] };
   }
 

@@ -118,7 +118,7 @@ export function RetailerOrders() {
         <Link to="/retailer/products"><Button>+ Place order</Button></Link>
       </div>
       {payHint === 'fail' || payHint === 'cancel' ? (
-        <p className="mb-3 text-sm text-danger">Payment {payHint === 'cancel' ? 'cancelled' : 'failed'}. Retry below — the order is still open.</p>
+        <p className="mb-3 text-sm text-danger">Payment {payHint === 'cancel' ? 'cancelled' : 'failed'}. The order was not placed because the delivery fee was not paid.</p>
       ) : null}
       {paid ? <p className="mb-3 text-sm text-primary">Payment received for {paid}.</p> : null}
       <div className="flex flex-wrap items-center gap-2 mb-4">
